@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enter Nicole's Portfolio</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=VT323&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/simplex-noise/2.4.0/simplex-noise.min.js"></script>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <style>
+        :root {
+            --bg-color: #ffdce5;
+            --stroke-color: #ffffff;
+            --x: -0.5rem;
+            --y: 50%;
+        }
+
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body,
+        html {
+            width: 100%;
+            height: 400vh;
+            background-color: var(--bg-color);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Waves Background */
+        #waves-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .js-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .pointer-dot {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0.5rem;
+            height: 0.5rem;
+            background: var(--stroke-color);
+            border-radius: 50%;
+            transform: translate3d(calc(var(--x) - 50%), calc(var(--y) - 50%), 0);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        /* Screen HTML Overlay */
+        #screen-overlay {
+            position: fixed;
+            z-index: 10;
+            pointer-events: none;
+            transform-origin: center center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        #screen-overlay.visible {
+            pointer-events: auto;
+            opacity: 1;
+        }
+
+        /* Screen HTML Overlay - Cleaned up */
+        #screen-content {
+            width: 340px;
+            height: 255px;
+            position: relative;
+            backface-visibility: hidden;
+            border-radius: 4px;
+            overflow: hidden;
+            background: #0d0517;
+        }
+
+        #dot-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        #screen-content-layer {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* PORTFOLIO Art */
+        .art-box {
+            position: relative;
+            top: -10px;
+            text-align: center;
+            line-height: 1.05;
+            transform: scale(0.65);
+            transform-origin: top center;
+            height: 112px;
+            flex-shrink: 0;
+        }
+
+        .f-name {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-weight: 900;
+            font-size: 3.8rem;
+            color: #fff;
+            letter-spacing: 2px;
+        }
+
+        .f-portfolio {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-weight: 400;
+            font-size: 2.8rem;
+            color: rgba(255, 255, 255, 0.85);
+            letter-spacing: 4px;
+        }
+
+        .text-glow {
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.6), 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        .star-btn {
+            position: relative;
+            top: 8px;
+            padding: 6px 35px;
+            margin: 0 auto;
+            display: block;
+            font-size: 17px;
+            font-weight: 500;
+            font-family: 'Tahoma', sans-serif;
+            color: #181818;
+            background-color: #ffb6c1;
+            border: 3px solid #ffb6c1;
+            border-radius: 6px;
+            box-shadow: 0 0 0 rgba(255, 182, 193, 0.55);
+            transition: all 300ms ease-in-out;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .star-btn:hover {
+            background-color: transparent;
+            color: #ffb6c1;
+            box-shadow: 0 0 25px rgba(255, 182, 193, 0.55);
+        }
+
+        .star-btn:active {
+            transform: scale(0.95);
+        }
+
+        .star-wrapper {
+            position: absolute;
+            z-index: -5;
+            filter: drop-shadow(0 0 0 transparent);
+        }
+
+        .star-btn:hover .star-wrapper {
+            z-index: 2;
+            filter: drop-shadow(0 0 10px rgba(255, 182, 193, 0.8));
+        }
+
+        .star-svg {
+            width: 100%;
+            height: auto;
+            fill: #ffb6c1;
+        }
+
+        .star-1 { top: 20%; left: 20%; width: 25px; transition: all 1000ms cubic-bezier(0.05, 0.83, 0.43, 0.96); }
+        .star-btn:hover .star-1 { top: -80%; left: -30%; }
+        .star-2 { top: 45%; left: 45%; width: 15px; transition: all 1000ms cubic-bezier(0, 0.4, 0, 1.01); }
+        .star-btn:hover .star-2 { top: -25%; left: 10%; }
+        .star-3 { top: 40%; left: 40%; width: 5px; transition: all 1000ms cubic-bezier(0, 0.4, 0, 1.01); }
+        .star-btn:hover .star-3 { top: 55%; left: 25%; }
+        .star-4 { top: 20%; left: 40%; width: 8px; transition: all 800ms cubic-bezier(0, 0.4, 0, 1.01); }
+        .star-btn:hover .star-4 { top: 30%; left: 80%; }
+        .star-5 { top: 25%; left: 45%; width: 15px; transition: all 600ms cubic-bezier(0, 0.4, 0, 1.01); }
+        .star-btn:hover .star-5 { top: 25%; left: 115%; }
+        .star-6 { top: 5%; left: 50%; width: 5px; transition: all 800ms ease-in-out; }
+        .star-btn:hover .star-6 { top: 5%; left: 60%; }
+
+        .scroll-prompt {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: 600;
+            color: rgba(0, 0, 0, 0.55);
+            background: rgba(255, 255, 255, 0.35);
+            padding: 12px 24px;
+            border-radius: 24px;
+            z-index: 100;
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+            text-align: center;
+            backdrop-filter: blur(8px);
+            font-size: 14px;
+        }
+
+        .scroll-prompt.hide {
+            opacity: 0;
+        }
+
+        .zooming #three-canvas {
+            transition: opacity 1s ease;
+            opacity: 0;
+        }
+
+        .zooming #screen-overlay {
+            transition: transform 1.2s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.8s ease 0.4s;
+            transform: scale(30) !important;
+            opacity: 0 !important;
+        }
+
+        .zooming .scroll-prompt {
+            opacity: 0;
+        }
+
+        @media (max-width: 768px) {
+            #screen-content {
+                width: 240px;
+                height: 180px;
+            }
+
+            #screen-content-layer {
+                gap: 6px;
+            }
+
+            .art-box {
+                transform: scale(0.35);
+                transform-origin: center;
+                height: 78px;
+                flex-shrink: 0;
+            }
+
+            .star-btn {
+                margin-top: 0;
+                flex-shrink: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="scroll-prompt" id="scroll-prompt">Scroll to reveal ↓</div>
+
+    <div id="waves-container">
+        <svg id="waves-svg" class="js-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="pointer-dot"></div>
+    </div>
+
+    <canvas id="three-canvas"></canvas>
+
+    <div id="screen-overlay">
+        <div id="screen-content">
+            <canvas id="dot-canvas"></canvas>
+            <div id="screen-content-layer">
+                <div class="art-box">
+                    <div class="f-name text-glow">Nicole</div>
+                    <div class="f-name text-glow">Beuttenmuller's</div>
+                    <div class="f-portfolio text-glow">Portfolio</div>
+                </div>
+                <button class="star-btn" id="start-btn">
+                    Start
+                    <div class="star-wrapper star-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784.11 815.53" class="star-svg"><path d="M392.05 0c-20.9,210.08-184.06,378.41-392.05,407.78 207.96,29.37 371.12,197.68 392.05,407.74 20.93-210.06 184.09-378.37 392.05-407.74-207.98-29.38-371.16-197.69-392.06-407.78z" /></svg></div>
+                    <div class="star-wrapper star-2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784.11 815.53" class="star-svg"><path d="M392.05 0c-20.9,210.08-184.06,378.41-392.05,407.78 207.96,29.37 371.12,197.68 392.05,407.74 20.93-210.06 184.09-378.37 392.05-407.74-207.98-29.38-371.16-197.69-392.06-407.78z" /></svg></div>
+                    <div class="star-wrapper star-3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784.11 815.53" class="star-svg"><path d="M392.05 0c-20.9,210.08-184.06,378.41-392.05,407.78 207.96,29.37 371.12,197.68 392.05,407.74 20.93-210.06 184.09-378.37 392.05-407.74-207.98-29.38-371.16-197.69-392.06-407.78z" /></svg></div>
+                    <div class="star-wrapper star-4"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784.11 815.53" class="star-svg"><path d="M392.05 0c-20.9,210.08-184.06,378.41-392.05,407.78 207.96,29.37 371.12,197.68 392.05,407.74 20.93-210.06 184.09-378.37 392.05-407.74-207.98-29.38-371.16-197.69-392.06-407.78z" /></svg></div>
+                    <div class="star-wrapper star-5"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784.11 815.53" class="star-svg"><path d="M392.05 0c-20.9,210.08-184.06,378.41-392.05,407.78 207.96,29.37 371.12,197.68 392.05,407.74 20.93-210.06 184.09-378.37 392.05-407.74-207.98-29.38-371.16-197.69-392.06-407.78z" /></svg></div>
+                    <div class="star-wrapper star-6"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784.11 815.53" class="star-svg"><path d="M392.05 0c-20.9,210.08-184.06,378.41-392.05,407.78 207.96,29.37 371.12,197.68 392.05,407.74 20.93-210.06 184.09-378.37 392.05-407.74-207.98-29.38-371.16-197.69-392.06-407.78z" /></svg></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+        // ============================================================
+        //  SCENE
+        // ============================================================
+        const canvas = document.getElementById('three-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 1, 5000);
+        camera.position.set(0, 80, 900);
+
+        // ============================================================
+        //  LIGHTING — Warm studio
+        // ============================================================
+        scene.add(new THREE.AmbientLight(0xfff5ee, 0.55));
+
+        const keyLight = new THREE.DirectionalLight(0xfff8f0, 1.0);
+        keyLight.position.set(350, 400, 500);
+        scene.add(keyLight);
+
+        const fillLight = new THREE.DirectionalLight(0xe8ecff, 0.35);
+        fillLight.position.set(-400, 200, 300);
+        scene.add(fillLight);
+
+        const rimLight = new THREE.DirectionalLight(0xffffff, 0.25);
+        rimLight.position.set(100, 150, -500);
+        scene.add(rimLight);
+
+        const bottomFill = new THREE.DirectionalLight(0xfff0f5, 0.15);
+        bottomFill.position.set(0, -300, 200);
+        scene.add(bottomFill);
+
+        // ============================================================
+        //  MATERIALS — iMac G4 style
+        // ============================================================
+        // Translucent pink plastic (Y2K iMac style back)
+        const whiteGlossy = new THREE.MeshPhysicalMaterial({
+            color: 0xff3b96, // Vibrant Y2K Pink
+            roughness: 0.1,
+            metalness: 0.05,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.05,
+            transmission: 0.9,  // Glass-like transparency
+            thickness: 15.0,    // Refraction volume
+            transparent: true,
+            opacity: 0.95,
+            side: THREE.DoubleSide
+        });
+
+        // Matte white (bezel frame)
+        const whiteMatte = new THREE.MeshPhysicalMaterial({
+            color: 0xfafafa,
+            roughness: 0.5,
+            metalness: 0.0,
+            clearcoat: 0.1,
+        });
+
+        // Chrome / brushed aluminum arm
+        const chromeMat = new THREE.MeshPhysicalMaterial({
+            color: 0xe8e8e8,
+            roughness: 0.15,
+            metalness: 0.95,
+            clearcoat: 0.3,
+            clearcoatRoughness: 0.05,
+            reflectivity: 1.0,
+        });
+
+        // Screen glass
+        const screenGlass = new THREE.MeshPhysicalMaterial({
+            color: 0x1a0a20,
+            roughness: 0.1,
+            metalness: 0.05,
+            clearcoat: 0.9,
+            clearcoatRoughness: 0.05,
+            reflectivity: 0.6,
+        });
+
+        // Base dome — translucent pink plastic
+        const acrylicWhite = new THREE.MeshPhysicalMaterial({
+            color: 0xff3b96, // Matches upper housing
+            roughness: 0.1,
+            metalness: 0.05,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.05,
+            transmission: 0.9,
+            thickness: 10.0,
+            transparent: true,
+            opacity: 0.95,
+            side: THREE.DoubleSide
+        });
+
+        // Dark accents
+        const darkAccent = new THREE.MeshPhysicalMaterial({
+            color: 0x2a2a2a,
+            roughness: 0.6,
+            metalness: 0.05,
+        });
+
+        // Apple logo silver
+        const logoMat = new THREE.MeshPhysicalMaterial({
+            color: 0xcccccc,
+            roughness: 0.2,
+            metalness: 0.8,
+            clearcoat: 0.5,
+        });
+
+        // LED green
+        const ledGreen = new THREE.MeshStandardMaterial({
+            color: 0x44ff66,
+            emissive: 0x44ff66,
+            emissiveIntensity: 1.5,
+        });
+
+        // Rubber feet
+        const rubberMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.95 });
+
+        // ============================================================
+        //  BUILD iMac G4 "Sunflower" Model
+        // ============================================================
+        const iMacGroup = new THREE.Group();
+
+        // === SCREEN PANEL (Flat LCD) ===
+        const screenGroup = new THREE.Group();
+
+        // Screen housing — deep CRT depth (260) for Y2K style shape
+        const panelGeo = new RoundedBoxGeometry(380, 300, 260, 5, 12);
+        const panel = new THREE.Mesh(panelGeo, whiteGlossy);
+        // Depths increased to 260. Front face needs to stay at z=70.
+        // So offset center to z = -60 (since -60 + 130 = 70)
+        panel.position.z = -60;
+        screenGroup.add(panel);
+
+        // === RED STICKER ("Cole's Property") ===
+        const stickerCanvas = document.createElement('canvas');
+        stickerCanvas.width = 256;
+        stickerCanvas.height = 256;
+        const sCtx = stickerCanvas.getContext('2d');
+        
+        // Red background - made brighter
+        sCtx.fillStyle = '#ff3333';
+        sCtx.fillRect(0, 0, 256, 256);
+        
+        // White border
+        sCtx.strokeStyle = '#ffffff';
+        sCtx.lineWidth = 12;
+        sCtx.strokeRect(6, 6, 244, 244);
+        
+        // Text styling
+        sCtx.fillStyle = '#ffffff';
+        sCtx.textAlign = 'center';
+        sCtx.textBaseline = 'middle';
+        sCtx.font = 'bold 36px "Courier New", monospace';
+        
+        // Text content
+        sCtx.fillText("Cole's", 128, 100);
+        sCtx.fillText("Property", 128, 156);
+
+        const stickerTexture = new THREE.CanvasTexture(stickerCanvas);
+        stickerTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        
+        const stickerMat = new THREE.MeshStandardMaterial({
+            map: stickerTexture,
+            roughness: 0.6, // slightly smoother to catch light better
+            metalness: 0.1,
+            emissive: 0xff3333, // slight emissive to make it pop/brighter
+            emissiveIntensity: 0.2
+        });
+        
+        const stickerGeo = new THREE.PlaneGeometry(55, 55);
+        const stickerMesh = new THREE.Mesh(stickerGeo, stickerMat);
+        
+        // Position on the back (z = -190.5 to stick out slightly from the housing)
+        // Moved to bottom right (from back view)
+        stickerMesh.position.set(-110, -85, -190.5);
+        // Face outwards from the back
+        stickerMesh.rotation.y = Math.PI; 
+        // Slight playful slant
+        stickerMesh.rotation.z = Math.PI * -0.06;
+        
+        screenGroup.add(stickerMesh);
+
+        // Black screen bezel border (on front face)
+        const bezelGeo = new RoundedBoxGeometry(350, 272, 4, 3, 5);
+        const bezelFrame = new THREE.Mesh(bezelGeo, darkAccent);
+        bezelFrame.position.z = 70;
+        screenGroup.add(bezelFrame);
+
+        // Screen glass surface
+        const glassGeo = new THREE.PlaneGeometry(320, 240);
+        const glass = new THREE.Mesh(glassGeo, screenGlass);
+        glass.position.z = 72.5;
+        screenGroup.add(glass);
+
+        // Chin area — deep bottom bezel matching CRT back
+        const chinGeo = new RoundedBoxGeometry(380, 40, 260, 3, 6);
+        const chin = new THREE.Mesh(chinGeo, whiteGlossy);
+        chin.position.set(0, -170, -60);
+        screenGroup.add(chin);
+
+        // Apple-style logo indent on chin
+        const logoDotGeo = new THREE.CircleGeometry(8, 24);
+        const logoDot = new THREE.Mesh(logoDotGeo, logoMat);
+        logoDot.position.set(0, -170, 71);
+        screenGroup.add(logoDot);
+
+        // Power LED under screen
+        const ledGeo = new THREE.CircleGeometry(3, 16);
+        const led = new THREE.Mesh(ledGeo, ledGreen);
+        led.position.set(0, -155, 72.5);
+        screenGroup.add(led);
+
+        // Screen edge accent line
+        const edgeRingGeo = new RoundedBoxGeometry(384, 304, 2, 2, 10);
+        const edgeRing = new THREE.Mesh(edgeRingGeo, new THREE.MeshPhysicalMaterial({
+            color: 0xdddddd, roughness: 0.3, metalness: 0.3, clearcoat: 0.5,
+        }));
+        edgeRing.position.z = 54;
+        screenGroup.add(edgeRing);
+
+        // Position screen above the arm
+        screenGroup.position.set(0, 180, 0);
+        iMacGroup.add(screenGroup);
+
+        // === CHROME ARM / NECK ===
+
+
+        // === BASE — Hemisphere dome ===
+        const baseGroup = new THREE.Group();
+
+        // Main dome (half-sphere)
+        const domeGeo = new THREE.SphereGeometry(130, 48, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+        const dome = new THREE.Mesh(domeGeo, acrylicWhite);
+        dome.rotation.x = Math.PI; // Flip so flat side is up
+        dome.position.set(0, -20, 0);
+        baseGroup.add(dome);
+
+        // Flat top disc (seals the dome)
+        const discGeo = new THREE.CircleGeometry(130, 48);
+        const disc = new THREE.Mesh(discGeo, acrylicWhite);
+        disc.rotation.x = -Math.PI / 2;
+        disc.position.set(0, -20, 0);
+        baseGroup.add(disc);
+
+        // Slot-loading CD drive slit on front
+        const slotGeo = new THREE.BoxGeometry(100, 3, 4);
+        const slot = new THREE.Mesh(slotGeo, darkAccent);
+        slot.position.set(0, -45, 125);
+        baseGroup.add(slot);
+
+        // Bottom ring (foot)
+        const footRingGeo = new THREE.TorusGeometry(125, 6, 12, 48);
+        const footRing = new THREE.Mesh(footRingGeo, new THREE.MeshPhysicalMaterial({
+            color: 0xe0e0e0, roughness: 0.35, metalness: 0.1, clearcoat: 0.3,
+        }));
+        footRing.rotation.x = Math.PI / 2;
+        footRing.position.set(0, -148, 0);
+        baseGroup.add(footRing);
+
+        // Rubber padding ring on very bottom
+        const rubberRingGeo = new THREE.TorusGeometry(110, 4, 8, 48);
+        const rubberRing = new THREE.Mesh(rubberRingGeo, rubberMat);
+        rubberRing.rotation.x = Math.PI / 2;
+        rubberRing.position.set(0, -152, 0);
+        baseGroup.add(rubberRing);
+
+        // Rear ports area (bump on back of dome)
+        const portsGeo = new RoundedBoxGeometry(80, 30, 20, 2, 4);
+        const ports = new THREE.Mesh(portsGeo, darkAccent);
+        ports.position.set(0, -70, -120);
+        baseGroup.add(ports);
+
+        // Individual port holes
+        for (let i = 0; i < 4; i++) {
+            const portHole = new THREE.Mesh(
+                new THREE.BoxGeometry(12, 10, 5),
+                new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 })
+            );
+            portHole.position.set(-27 + i * 18, -70, -129);
+            baseGroup.add(portHole);
+        }
+
+        iMacGroup.add(baseGroup);
+
+        // Position entire iMac
+        iMacGroup.position.y = -20;
+        iMacGroup.rotation.y = Math.PI; // Start facing backward
+        scene.add(iMacGroup);
+
+        // ============================================================
+        //  SCREEN OVERLAY POSITIONING
+        // ============================================================
+        const overlay = document.getElementById('screen-overlay');
+        const screenContent = document.getElementById('screen-content');
+
+        function updateOverlayPosition() {
+            // Screen center in world space (accounting for screenGroup offset in iMacGroup)
+            const screenCenter = new THREE.Vector3(0, 180, 72.5);
+            iMacGroup.updateMatrixWorld();
+            screenCenter.applyMatrix4(iMacGroup.matrixWorld);
+
+            const ndc = screenCenter.clone().project(camera);
+            const x = (ndc.x * 0.5 + 0.5) * window.innerWidth;
+            const y = (-ndc.y * 0.5 + 0.5) * window.innerHeight;
+
+            const distance = camera.position.distanceTo(screenCenter);
+            const baseFov = camera.fov * (Math.PI / 180);
+            const worldHeightAtDistance = 2 * Math.tan(baseFov / 2) * distance;
+            const pixelsPerUnit = window.innerHeight / worldHeightAtDistance;
+            const screenWorldHeight = 240;
+            const apparentHeight = screenWorldHeight * pixelsPerUnit;
+            const scaleRatio = apparentHeight / screenContent.offsetHeight;
+
+            overlay.style.left = x + 'px';
+            overlay.style.top = y + 'px';
+            overlay.style.transform = `translate(-50%, -50%) scale(${scaleRatio})`;
+
+            // Show only when front-facing
+            const rawAngle = iMacGroup.rotation.y;
+            const normAngle = ((rawAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            if (normAngle < 0.4 || normAngle > Math.PI * 2 - 0.4) {
+                overlay.classList.add('visible');
+            } else {
+                overlay.classList.remove('visible');
+            }
+        }
+
+        // ============================================================
+        //  SCROLL ROTATION
+        // ============================================================
+        const scrollPromptEl = document.getElementById('scroll-prompt');
+        let isZooming = false;
+
+        window.addEventListener('scroll', () => {
+            if (isZooming) return;
+
+            const maxScroll = document.body.scrollHeight - window.innerHeight;
+            let t = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+
+            // Smooth easing
+            const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+            // Rotate from PI to 0
+            iMacGroup.rotation.y = Math.PI * (1 - eased);
+
+            // Gentle tilt
+            iMacGroup.rotation.x = Math.sin(eased * Math.PI) * 0.06;
+
+            // Camera dolly
+            camera.position.z = 900 - eased * 120;
+
+            if (t > 0.9) { scrollPromptEl.classList.add('hide'); }
+            else { scrollPromptEl.classList.remove('hide'); }
+        });
+
+        // ============================================================
+        //  START BUTTON
+        // ============================================================
+        document.getElementById('start-btn').addEventListener('click', () => {
+            isZooming = true;
+            document.body.classList.add('zooming');
+            setTimeout(() => { window.location.href = 'home.html'; }, 1200);
+        });
+
+        // ============================================================
+        //  RENDER LOOP
+        // ============================================================
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (!isZooming) {
+                const time = performance.now() * 0.001;
+                // Gentle floating bob
+                iMacGroup.position.y = -20 + Math.sin(time * 0.7) * 5;
+            }
+
+            iMacGroup.updateMatrixWorld();
+            updateOverlayPosition();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ============================================================
+        //  WAVES BACKGROUND
+        // ============================================================
+        const waveContainer = document.getElementById('waves-container');
+        const waveSvg = document.getElementById('waves-svg');
+        const simplexNoise = new SimplexNoise();
+        const noise2D = (x, y) => simplexNoise.noise2D(x, y);
+
+        const mouse = { x: -10, y: 0, lx: 0, ly: 0, sx: 0, sy: 0, v: 0, vs: 0, a: 0, set: false };
+        let wavePaths = [], waveLines = [], waveBounding = null;
+
+        function setWaveSize() {
+            waveBounding = waveContainer.getBoundingClientRect();
+            waveSvg.style.width = waveBounding.width + 'px';
+            waveSvg.style.height = waveBounding.height + 'px';
+        }
+
+        function setWaveLines() {
+            if (!waveBounding) return;
+            wavePaths.forEach(p => p.remove());
+            wavePaths = []; waveLines = [];
+            const gap = 18;
+            const w = waveBounding.width, h = waveBounding.height;
+            const cols = Math.ceil((w + 200) / gap), rows = Math.ceil((h + 30) / gap);
+            const xOff = (w - gap * cols) / 2, yOff = (h - gap * rows) / 2;
+            for (let i = 0; i < cols; i++) {
+                const pts = [];
+                for (let j = 0; j < rows; j++) {
+                    pts.push({ x: xOff + gap * i, y: yOff + gap * j, wave: { x: 0, y: 0 }, cursor: { x: 0, y: 0, vx: 0, vy: 0 } });
+                }
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('fill', 'none'); path.setAttribute('stroke', '#ffffff');
+                path.setAttribute('stroke-width', '2'); path.style.opacity = '0.6';
+                waveSvg.appendChild(path); wavePaths.push(path); waveLines.push(pts);
+            }
+        }
+
+        function updateMousePosition(x, y) {
+            if (!waveBounding) return;
+            mouse.x = x - waveBounding.left; mouse.y = y - waveBounding.top;
+            if (!mouse.set) { mouse.sx = mouse.x; mouse.sy = mouse.y; mouse.lx = mouse.x; mouse.ly = mouse.y; mouse.set = true; }
+        }
+        window.addEventListener('mousemove', e => updateMousePosition(e.clientX, e.clientY));
+
+        function wavesTick(time) {
+            mouse.sx += (mouse.x - mouse.sx) * 0.1; mouse.sy += (mouse.y - mouse.sy) * 0.1;
+            const dx = mouse.x - mouse.lx, dy = mouse.y - mouse.ly;
+            mouse.v = Math.hypot(dx, dy); mouse.vs += (mouse.v - mouse.vs) * 0.1; mouse.vs = Math.min(100, mouse.vs);
+            mouse.lx = mouse.x; mouse.ly = mouse.y; mouse.a = Math.atan2(dy, dx);
+            waveLines.forEach((pts, i) => {
+                if (pts.length < 2 || !wavePaths[i]) return;
+                let d = '';
+                pts.forEach((p, j) => {
+                    const mv = noise2D((p.x + time * 0.008) * 0.003, (p.y + time * 0.003) * 0.002) * 8;
+                    p.wave.x = Math.cos(mv) * 12; p.wave.y = Math.sin(mv) * 6;
+                    const ddx = p.x - mouse.sx, ddy = p.y - mouse.sy;
+                    const dist = Math.hypot(ddx, ddy), limit = Math.max(175, mouse.vs);
+                    if (dist < limit) {
+                        const s = 1 - dist / limit, f = Math.cos(dist * 0.001) * s;
+                        p.cursor.vx += Math.cos(mouse.a) * f * limit * mouse.vs * 0.00035;
+                        p.cursor.vy += Math.sin(mouse.a) * f * limit * mouse.vs * 0.00035;
+                    }
+                    p.cursor.vx += -p.cursor.x * 0.01; p.cursor.vy += -p.cursor.y * 0.01;
+                    p.cursor.vx *= 0.95; p.cursor.vy *= 0.95;
+                    p.cursor.x += p.cursor.vx; p.cursor.y += p.cursor.vy;
+                    p.cursor.x = Math.min(50, Math.max(-50, p.cursor.x));
+                    p.cursor.y = Math.min(50, Math.max(-50, p.cursor.y));
+                    const fx = p.x + p.wave.x + p.cursor.x, fy = p.y + p.wave.y + p.cursor.y;
+                    d += (j === 0 ? `M ${fx} ${fy}` : `L ${fx} ${fy}`);
+                });
+                wavePaths[i].setAttribute('d', d);
+            });
+            requestAnimationFrame(wavesTick);
+        }
+
+        setWaveSize(); setWaveLines();
+        window.addEventListener('resize', () => { setWaveSize(); setWaveLines(); });
+        requestAnimationFrame(wavesTick);
+    </script>
+
+    <!-- Dotted Surface Animation for Screen (Three.js port) -->
+    <script type="module">
+    import * as THREE from 'three';
+
+    (function() {
+        const dotCanvas = document.getElementById('dot-canvas');
+        if (!dotCanvas) return;
+
+        const container = dotCanvas.parentElement;
+        const W = container.clientWidth;
+        const H = container.clientHeight;
+
+        // --- Scene setup (mirrors React component exactly) ---
+        const SEPARATION = 150;
+        const AMOUNTX = 40;
+        const AMOUNTY = 60;
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0d0517, 0.00015);
+
+        const camera = new THREE.PerspectiveCamera(60, W / H, 1, 10000);
+        camera.position.set(0, 355, 1220);
+
+        const renderer = new THREE.WebGLRenderer({
+            canvas: dotCanvas,
+            alpha: true,
+            antialias: true,
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(W, H);
+        renderer.setClearColor(0x0d0517, 1);
+
+        // --- Gradient color palette ---
+        const gradientColors = [
+            [0.10, 0.04, 0.18],  // #1a0a2e deep indigo
+            [0.24, 0.11, 0.34],  // #3d1c56 purple
+            [0.36, 0.18, 0.43],  // #5c2d6e violet
+            [0.63, 0.29, 0.48],  // #a14a7a magenta
+            [0.83, 0.45, 0.62],  // #d4739d rose
+            [0.94, 0.65, 0.77],  // #f0a6c4 pink
+            [1.00, 0.71, 0.76],  // #ffb6c1 pastel pink
+        ];
+
+        function getGradientColor(t) {
+            t = ((t % 1) + 1) % 1;
+            const seg = t * (gradientColors.length - 1);
+            const idx = Math.min(Math.floor(seg), gradientColors.length - 2);
+            const frac = seg - idx;
+            const c1 = gradientColors[idx], c2 = gradientColors[idx + 1];
+            return [
+                c1[0] + (c2[0] - c1[0]) * frac,
+                c1[1] + (c2[1] - c1[1]) * frac,
+                c1[2] + (c2[2] - c1[2]) * frac,
+            ];
+        }
+
+        // --- Create particle geometry ---
+        const totalParticles = AMOUNTX * AMOUNTY;
+        const positions = new Float32Array(totalParticles * 3);
+        const colors = new Float32Array(totalParticles * 3);
+
+        let idx = 0;
+        for (let ix = 0; ix < AMOUNTX; ix++) {
+            for (let iy = 0; iy < AMOUNTY; iy++) {
+                positions[idx * 3]     = ix * SEPARATION - (AMOUNTX * SEPARATION) / 2;
+                positions[idx * 3 + 1] = 0;
+                positions[idx * 3 + 2] = iy * SEPARATION - (AMOUNTY * SEPARATION) / 2;
+                colors[idx * 3] = 0.6;
+                colors[idx * 3 + 1] = 0.3;
+                colors[idx * 3 + 2] = 0.5;
+                idx++;
+            }
+        }
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const material = new THREE.PointsMaterial({
+            size: 8,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.85,
+            sizeAttenuation: true,
+        });
+
+        const points = new THREE.Points(geometry, material);
+        scene.add(points);
+
+        // --- Animation loop ---
+        let count = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const posArr = geometry.attributes.position.array;
+            const colArr = geometry.attributes.color.array;
+            const colorShift = count * 0.012;
+
+            let i = 0;
+            for (let ix = 0; ix < AMOUNTX; ix++) {
+                for (let iy = 0; iy < AMOUNTY; iy++) {
+                    const pi = i * 3;
+
+                    // Animate Y with sine waves (exact match to React component)
+                    posArr[pi + 1] =
+                        Math.sin((ix + count) * 0.3) * 50 +
+                        Math.sin((iy + count) * 0.5) * 50;
+
+                    // Shift colors through gradient over time
+                    const gradT = (ix / AMOUNTX) * 0.4 + (iy / AMOUNTY) * 0.6 + colorShift;
+                    const [r, g, b] = getGradientColor(gradT);
+                    colArr[pi]     = r;
+                    colArr[pi + 1] = g;
+                    colArr[pi + 2] = b;
+
+                    i++;
+                }
+            }
+
+            geometry.attributes.position.needsUpdate = true;
+            geometry.attributes.color.needsUpdate = true;
+
+            renderer.render(scene, camera);
+            count += 0.1;
+        }
+
+        // --- Handle resize ---
+        function handleResize() {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+        window.addEventListener('resize', handleResize);
+
+        animate();
+    })();
+    </script>
+</body>
+
+</html>
